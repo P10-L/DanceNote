@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DanceNote</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部标题栏 -->
+        <header class="header">
+            <h1 id="app-title">DanceNote</h1>
+            <div class="file-controls">
+                <select id="language-select" class="language-select" title="Language / 语言">
+                    <option value="zh-CN">中文</option>
+                    <option value="en-US">English</option>
+                </select>
+                <label for="video-upload" class="btn btn-primary">
+                    <span id="btn-select-video">选择视频</span>
+                    <input type="file" id="video-upload" accept="video/*" style="display: none;">
+                </label>
+                <span id="current-video-name" class="video-name">未选择视频</span>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 左侧视频区 -->
+            <div class="video-section">
+                <div class="video-container" id="video-container">
+                    <video id="video-player" controlsList="nodownload">
+                        <source id="video-source" src="" type="video/mp4">
+                        您的浏览器不支持视频播放。
+                    </video>
+                    <div class="video-placeholder" id="video-placeholder">
+                        <div class="placeholder-content">
+                            <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            <p id="placeholder-text">点击"选择视频"开始学习</p>
+                        </div>
+                    </div>
+                    <!-- 绘制高亮框的canvas层 -->
+                    <canvas id="drawing-canvas" class="drawing-canvas" style="display: none;"></canvas>
+                    <!-- 教程预览模式叠加层 -->
+                    <div class="tutorial-overlay" id="tutorial-overlay" style="display: none;">
+                        <div class="tutorial-note-display" id="tutorial-note-display"></div>
+                    </div>
+                </div>
+
+                <!-- 视频控制栏 -->
+                <div class="controls">
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progress-bar">
+                            <div class="progress-filled" id="progress-filled"></div>
+                        </div>
+                        <div class="time-display">
+                            <span id="current-time">00:00</span> / <span id="duration">00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="control-buttons">
+                        <div class="control-group">
+                            <button id="play-pause-btn" class="btn btn-icon" title="播放/暂停 (空格)">
+                                <svg class="icon-play" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                </svg>
+                                <svg class="icon-pause" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                                    <rect x="6" y="4" width="4" height="16"></rect>
+                                    <rect x="14" y="4" width="4" height="16"></rect>
+                                </svg>
+                            </button>
+
+                            <div class="volume-control">
+                                <button id="volume-btn" class="btn btn-icon" title="音量">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                                    </svg>
+                                </button>
+                                <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="100">
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label class="control-label" id="label-speed">速度:</label>
+                            <div class="speed-controls">
+                                <select id="speed-select" class="speed-select">
+                                    <option value="0.25">0.25x</option>
+                                    <option value="0.5">0.5x</option>
+                                    <option value="0.75">0.75x</option>
+                                    <option value="1" selected>1x</option>
+                                    <option value="1.25">1.25x</option>
+                                    <option value="1.5">1.5x</option>
+                                    <option value="2">2x</option>
+                                    <option value="custom">自定义</option>
+                                </select>
+                                <input type="number" id="custom-speed-input" class="custom-speed-input" 
+                                       min="0.1" max="5" step="0.05" value="1" 
+                                       style="display: none;" placeholder="0.1-5">
+                            </div>
+                            
+                            <label class="control-label" id="label-font-size">字号:</label>
+                            <select id="font-size-select" class="speed-select">
+                                <option value="14">小</option>
+                                <option value="16" selected>中</option>
+                                <option value="18">大</option>
+                                <option value="20">特大</option>
+                            </select>
+
+                            <label class="control-label">
+                                <input type="checkbox" id="mirror-toggle">
+                                <span id="label-mirror">镜像 (M)</span>
+                            </label>
+
+                            <label class="control-label">
+                                <input type="checkbox" id="tutorial-mode-toggle">
+                                <span id="label-tutorial">教程模式 (T)</span>
+                            </label>
+
+                            <button id="stop-loop-btn" class="btn btn-icon" title="" style="display: none;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="6" y="6" width="12" height="12"></rect>
+                                </svg>
+                            </button>
+
+                            <button id="fullscreen-btn" class="btn btn-icon" title="全屏 (F)">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 可调整宽度的分隔栏 -->
+            <div class="resize-handle" id="resize-handle"></div>
+
+            <!-- 右侧笔记区 -->
+            <div class="notes-section">
+                <div class="notes-header">
+                    <div class="notes-title-row">
+                        <h2 id="notes-title">学习笔记</h2>
+                        <button id="toggle-quick-add-btn" class="btn-toggle-section" title="显示/隐藏添加笔记区">
+                            <span class="toggle-icon">▼</span>
+                        </button>
+                    </div>
+                    <div class="notes-data-controls">
+                        <button id="import-notes-btn" class="btn btn-secondary btn-sm">
+                            <span id="btn-import">导入</span>
+                        </button>
+                        <button id="export-notes-btn" class="btn btn-secondary btn-sm">
+                            <span id="btn-export">导出</span>
+                        </button>
+                        <input type="file" id="import-file" accept=".json" style="display: none;">
+                    </div>
+                </div>
+
+                <!-- 快速添加笔记 -->
+                <div class="quick-note-add" id="quick-note-add">
+                    <div class="quick-note-header">
+                        <div class="time-row">
+                            <label class="time-range-toggle">
+                                <input type="checkbox" id="time-range-toggle">
+                                <span id="label-time-range">时间片段</span>
+                            </label>
+                            <div class="time-display-area">
+                                <div class="time-inputs" id="time-inputs" style="display: none;">
+                                    <div class="time-input-group">
+                                        <label id="label-start-time">开始:</label>
+                                        <input type="text" class="quick-note-time-edit" id="start-time" value="00:00:00" placeholder="MM:SS">
+                                        <button id="set-start-time-btn" class="btn-set-time" title="设为当前时间">📍</button>
+                                        <button id="jump-start-time-btn" class="btn-jump-time" title="跳转到开始时间">⏩</button>
+                                    </div>
+                                    <span class="time-separator">-</span>
+                                    <div class="time-input-group">
+                                        <label id="label-end-time">结束:</label>
+                                        <input type="text" class="quick-note-time-edit" id="end-time" value="00:00:00" placeholder="MM:SS">
+                                        <button id="set-end-time-btn" class="btn-set-time" title="设为当前时间">📍</button>
+                                        <button id="jump-end-time-btn" class="btn-jump-time" title="跳转到结束时间">⏩</button>
+                                    </div>
+                                </div>
+                                <div class="single-time-container">
+                                    <input type="text" class="quick-note-time-edit single-time" id="quick-note-time" value="00:00:00" placeholder="MM:SS" readonly>
+                                    <button id="jump-single-time-btn" class="btn-jump-time" title="跳转到此时间">⏩</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="quick-note-actions">
+                            <!-- 笔记颜色选择 -->
+                            <div class="note-color-selector">
+                                <span class="color-label" id="label-note-color">🎨</span>
+                                <div class="color-options">
+                                    <button class="color-option active" data-color="blue" style="background: #3498db" title="蓝色（默认）">✓</button>
+                                    <button class="color-option" data-color="green" style="background: #27ae60" title="绿色"></button>
+                                    <button class="color-option" data-color="orange" style="background: #e67e22" title="橙色"></button>
+                                    <button class="color-option" data-color="red" style="background: #e74c3c" title="红色"></button>
+                                    <button class="color-option" data-color="purple" style="background: #9b59b6" title="紫色"></button>
+                                    <button class="color-option" data-color="yellow" style="background: #f39c12" title="黄色"></button>
+                                    <button class="color-option" data-color="gray" style="background: #95a5a6" title="灰色"></button>
+                                </div>
+                            </div>
+                            <button id="capture-screenshot-btn" class="btn btn-secondary btn-sm">
+                                <span id="btn-screenshot">📷</span>
+                            </button>
+                            <button id="draw-highlight-btn" class="btn btn-secondary btn-sm">
+                                <span id="btn-draw">✏️</span>
+                            </button>
+                            <button id="add-note-btn" class="btn btn-primary btn-sm">
+                                <span id="btn-add-note">+ 添加</span>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="quick-note-input" class="quick-note-input" rows="2"></textarea>
+                    
+                    <div class="tag-input-container">
+                        <span class="tag-label" id="label-tags">🏷️ 标签:</span>
+                        <input type="text" id="tag-input" class="tag-input" placeholder="输入标签，逗号分隔">
+                        <div id="suggested-tags" class="suggested-tags"></div>
+                    </div>
+                    <div id="image-preview-container" class="image-preview-container" style="display: none;">
+                        <img id="image-preview" class="image-preview" src="" alt="预览图">
+                        <button id="remove-image-btn" class="btn-remove-image" title="移除图片">×</button>
+                    </div>
+                </div>
+
+                <div class="notes-toolbar">
+                    <div class="toolbar-header">
+                        <input type="text" id="search-notes" class="search-input">
+                        <button id="toggle-filters-btn" class="btn-toggle-filters" title="显示/隐藏筛选器">
+                            <span class="filter-icon">▼</span>
+                        </button>
+                    </div>
+                    
+                    <div class="filters-container" id="filters-container">
+                        <!-- 颜色筛选 -->
+                        <div class="color-filter-container">
+                        <span class="filter-label" id="label-filter-color">🎨 筛选:</span>
+                        <div class="color-filter-options">
+                            <button class="color-filter-btn active" data-color="all" title="全部颜色">全部</button>
+                            <button class="color-filter-btn" data-color="blue" style="border-color: #3498db; color: #3498db" title="蓝色">●</button>
+                            <button class="color-filter-btn" data-color="green" style="border-color: #27ae60; color: #27ae60" title="绿色">●</button>
+                            <button class="color-filter-btn" data-color="orange" style="border-color: #e67e22; color: #e67e22" title="橙色">●</button>
+                            <button class="color-filter-btn" data-color="red" style="border-color: #e74c3c; color: #e74c3c" title="红色">●</button>
+                            <button class="color-filter-btn" data-color="purple" style="border-color: #9b59b6; color: #9b59b6" title="紫色">●</button>
+                            <button class="color-filter-btn" data-color="yellow" style="border-color: #f39c12; color: #f39c12" title="黄色">●</button>
+                            <button class="color-filter-btn" data-color="gray" style="border-color: #95a5a6; color: #95a5a6" title="灰色">●</button>
+                        </div>
+                    </div>
+                    
+                        <!-- 标签筛选 -->
+                        <div class="tag-filter-container">
+                            <button id="show-all-btn" class="tag-filter-btn active" data-tag="all">
+                                <span id="label-all-notes">全部</span>
+                            </button>
+                            <div id="tag-filter-list" class="tag-filter-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="notes-list" id="notes-list">
+                    <div class="notes-empty">
+                        <p>还没有笔记</p>
+                        <p>点击"添加笔记"在当前时间点创建笔记</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 快捷键提示 -->
+        <div class="shortcuts-hint" id="shortcuts-hint">
+            <button class="shortcuts-toggle" id="shortcuts-toggle">快捷键 (?)</button>
+            <div class="shortcuts-panel" id="shortcuts-panel" style="display: none;">
+                <h3>键盘快捷键</h3>
+                <ul>
+                    <li><kbd>空格</kbd> - 播放/暂停</li>
+                    <li><kbd>M</kbd> - 切换镜像</li>
+                    <li><kbd>F</kbd> - 全屏</li>
+                    <li><kbd>T</kbd> - 教程模式</li>
+                    <li><kbd>S</kbd> - 截取当前画面</li>
+                    <li><kbd>D</kbd> - 绘制高亮框（需暂停）</li>
+                    <li><kbd>C</kbd> - 切换画框颜色（绘制时）</li>
+                    <li><kbd>A</kbd> - 标记开始时间 🅰️</li>
+                    <li><kbd>B</kbd> - 标记结束时间 🅱️</li>
+                    <li><kbd>N</kbd> - 聚焦笔记输入</li>
+                    <li><kbd>Ctrl+Enter</kbd> - 快速保存笔记</li>
+                    <li><kbd>ESC</kbd> - 退出绘制模式</li>
+                    <li><kbd>←</kbd> - 后退5秒</li>
+                    <li><kbd>→</kbd> - 前进5秒</li>
+                    <li><kbd>↑</kbd> - 音量+10%</li>
+                    <li><kbd>↓</kbd> - 音量-10%</li>
+                    <li><kbd>1-7</kbd> - 切换播放速度</li>
+                    <li><kbd>?</kbd> - 显示/隐藏快捷键</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/video-player.js"></script>
+    <script src="js/notes-manager.js"></script>
+    <script src="js/tutorial-mode.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
